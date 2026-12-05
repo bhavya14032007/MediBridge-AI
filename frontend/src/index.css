@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand & Surface CSS Variables (Light Healthcare Theme) */
+  --color-bg: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-border: #dce4ee;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+
+  --color-navy: #0f2942;
+  --color-navy-hover: #173a5e;
+  --color-teal: #0d9488;
+  --color-teal-hover: #0f766e;
+  --color-teal-soft: #e6f7f5;
+
+  --color-success: #059669;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-info: #0284c7;
+  --color-info-soft: #f0f9ff;
+
+  /* 8px Grid Spacing Tokens */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+}
+
+[data-theme="dark"] {
+  --color-bg: #0b1420;
+  --color-surface: #121e2e;
+  --color-surface-subtle: #18273b;
+  --color-border: #253852;
+  --color-text: #f1f5f9;
+  --color-text-muted: #94a3b8;
+
+  --color-navy: #1e4b7a;
+  --color-navy-hover: #275c94;
+  --color-teal: #14b8a6;
+  --color-teal-hover: #2dd4bf;
+  --color-teal-soft: rgba(20, 184, 166, 0.14);
+
+  --color-success: #34d399;
+  --color-success-soft: rgba(52, 211, 153, 0.12);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.12);
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.14);
+  --color-info: #38bdf8;
+  --color-info-soft: rgba(56, 189, 248, 0.12);
+}
+
+html,
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+  padding: 0;
+}
+
+/* Accessible Focus Rings */
+*:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+/* Respect User Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.card-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
+}
