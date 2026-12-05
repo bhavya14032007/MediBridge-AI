@@ -38,10 +38,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+allow_all_origins = "*" in app_settings.CORS_ORIGINS
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=app_settings.CORS_ORIGINS or ["*"],
-    allow_credentials=True,
+    allow_origins=["*"] if allow_all_origins else app_settings.CORS_ORIGINS,
+    allow_origin_regex=None if allow_all_origins else (app_settings.CORS_ORIGIN_REGEX or None),
+    allow_credentials=not allow_all_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -55,6 +58,16 @@ app.include_router(transfers.router)
 app.include_router(procurement.router)
 app.include_router(insights.router)
 app.include_router(settings_router.router)
+
+
+@app.get("/")
+def root_status():
+    return {
+        "status": "ok",
+        "service": app_settings.APP_NAME,
+        "tagline": app_settings.APP_TAGLINE,
+        "health": "/api/health",
+    }
 
 
 @app.get("/api/health")

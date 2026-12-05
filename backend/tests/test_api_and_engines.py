@@ -272,3 +272,25 @@ def test_cannot_transfer_expired_batch_and_fefo_consumption(client):
     )
     assert cons_resp.status_code == 200
     assert cons_resp.json()["remaining_usable"] == 3
+
+
+def test_root_and_vercel_cors_preflight(client):
+    c, _ = client
+    root_resp = c.get("/")
+    assert root_resp.status_code == 200
+    assert root_resp.json()["status"] == "ok"
+
+    preflight = c.options(
+        "/api/auth/login",
+        headers={
+            "Origin": "https://medibridge-ai-demo.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert (
+        preflight.headers.get("access-control-allow-origin")
+        == "https://medibridge-ai-demo.vercel.app"
+    )
+
