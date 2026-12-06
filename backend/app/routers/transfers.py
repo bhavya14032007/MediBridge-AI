@@ -26,6 +26,7 @@ from app.security import (
     ROLE_SYSTEM_ADMIN,
     get_current_user,
     require_roles,
+    resolve_scoped_facility_id,
 )
 from app.services.analytics import compute_supply_intelligence, get_or_create_settings
 
@@ -38,12 +39,7 @@ def get_redistribution_recommendations(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
     return {
         "recommendations": intel["redistribution_recommendations"],
@@ -240,6 +236,19 @@ def create_transfer_proposal(
     return proposal
 
 
+def _ensure_transfer_scope(user: User, tr: TransferProposal) -> None:
+    """Enforce facility scope on transfer proposal modifications."""
+    if (
+        user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
+        and user.facility_id is not None
+        and user.facility_id not in (tr.source_facility_id, tr.destination_facility_id)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied for transfer proposals outside your assigned facility.",
+        )
+
+
 @router.patch("/{transfer_id}")
 def adjust_transfer_proposal(
     transfer_id: int,
@@ -252,6 +261,7 @@ def adjust_transfer_proposal(
     tr = db.get(TransferProposal, transfer_id)
     if not tr:
         raise HTTPException(status_code=404, detail="Transfer proposal not found.")
+    _ensure_transfer_scope(current_user, tr)
     if tr.status not in ("Suggested", "Pending Approval"):
         raise HTTPException(
             status_code=400,
@@ -276,6 +286,7 @@ def transition_transfer_status(
     tr = db.get(TransferProposal, transfer_id)
     if not tr:
         raise HTTPException(status_code=404, detail="Transfer proposal not found.")
+    _ensure_transfer_scope(current_user, tr)
 
     med = db.get(Medicine, tr.medicine_id)
     src = db.get(Facility, tr.source_facility_id)

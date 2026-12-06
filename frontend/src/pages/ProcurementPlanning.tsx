@@ -309,8 +309,11 @@ export function ProcurementPlanning({
         {poTarget && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium mb-1">Order Quantity</label>
+              <label htmlFor="po-qty" className="block text-xs font-medium mb-1">
+                Order Quantity
+              </label>
               <input
+                id="po-qty"
                 type="number"
                 min={1}
                 value={poQty}
@@ -319,8 +322,11 @@ export function ProcurementPlanning({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Supplier</label>
+              <label htmlFor="po-supplier" className="block text-xs font-medium mb-1">
+                Supplier
+              </label>
               <input
+                id="po-supplier"
                 type="text"
                 value={poSupplier}
                 onChange={(e) => setPoSupplier(e.target.value)}
@@ -328,8 +334,11 @@ export function ProcurementPlanning({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Expected Delivery Date</label>
+              <label htmlFor="po-eta" className="block text-xs font-medium mb-1">
+                Expected Delivery Date
+              </label>
               <input
+                id="po-eta"
                 type="date"
                 value={poDate}
                 onChange={(e) => setPoDate(e.target.value)}

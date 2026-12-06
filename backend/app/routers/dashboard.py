@@ -13,27 +13,23 @@ from app.models import (
     TransferProposal,
     User,
 )
-from app.security import ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR, get_current_user
+from app.security import get_current_user, resolve_scoped_facility_id
 from app.services.analytics import compute_depletion_series, compute_supply_intelligence
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard & Search"])
-
-
-def _effective_facility_filter(user: User, facility_id: int | None) -> int | None:
-    if user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR) and user.facility_id:
-        return user.facility_id
-    return facility_id
 
 
 @router.get("/overview")
 def get_overview(
     facility_id: int | None = Query(default=None),
     trend_days: int = Query(default=30, ge=7, le=90),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
     forecast_medicine_id: int | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _effective_facility_filter(current_user, facility_id)
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
     today = date.today()
 
@@ -81,9 +77,20 @@ def get_overview(
         {"status": "Out of Stock", "count": health_counts["Out of Stock"], "color": "#64748b"},
     ]
 
-    # B. Consumption Trends (last 7, 30, or 90 days)
-    cutoff = today - timedelta(days=trend_days - 1)
-    logs_query = db.query(ConsumptionLog).filter(ConsumptionLog.consumption_date >= cutoff)
+    # B. Consumption Trends (custom date range or last 7, 30, or 90 days)
+    range_end = end_date if end_date and end_date <= today else today
+    range_start = (
+        start_date
+        if start_date and start_date <= range_end
+        else range_end - timedelta(days=trend_days - 1)
+    )
+    span_days = min(180, max(1, (range_end - range_start).days + 1))
+    range_start = range_end - timedelta(days=span_days - 1)
+
+    logs_query = db.query(ConsumptionLog).filter(
+        ConsumptionLog.consumption_date >= range_start,
+        ConsumptionLog.consumption_date <= range_end,
+    )
     if eff_fac is not None:
         logs_query = logs_query.filter(ConsumptionLog.facility_id == eff_fac)
     daily_totals: dict[date, float] = defaultdict(float)
@@ -91,8 +98,8 @@ def get_overview(
         daily_totals[l.consumption_date] += l.quantity_consumed
 
     consumption_trends = []
-    for i in range(trend_days):
-        d = cutoff + timedelta(days=i)
+    for i in range(span_days):
+        d = range_start + timedelta(days=i)
         consumption_trends.append(
             {"date": d.isoformat(), "label": d.strftime("%b %d"), "units": round(daily_totals[d], 1)}
         )
@@ -224,7 +231,7 @@ def get_notifications(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _effective_facility_filter(current_user, None)
+    eff_fac = resolve_scoped_facility_id(current_user, None)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
     notifications = []
 

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Plus,
   Send,
   Truck,
   XCircle,
@@ -10,6 +11,7 @@ import {
 import { apiRequest } from '@/lib/api';
 import type {
   FacilitySummary,
+  Medicine,
   RedistributionRecommendation,
   TransferProposal,
   User,
@@ -34,6 +36,7 @@ export function SmartRedistribution({
 }) {
   const [recs, setRecs] = useState<RedistributionRecommendation[]>([]);
   const [transfers, setTransfers] = useState<TransferProposal[]>([]);
+  const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'danger'; msg: string } | null>(null);
 
@@ -41,6 +44,16 @@ export function SmartRedistribution({
   const [selectedRec, setSelectedRec] = useState<RedistributionRecommendation | null>(null);
   const [adjustQty, setAdjustQty] = useState(0);
   const [adjustReason, setAdjustReason] = useState('');
+
+  // Custom manual transfer request modal
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customMedId, setCustomMedId] = useState<number>(1);
+  const [customSrcId, setCustomSrcId] = useState<number>(facilities[1]?.id ?? 2);
+  const [customDstId, setCustomDstId] = useState<number>(
+    user.facility_id || (facilities[0]?.id ?? 1)
+  );
+  const [customQty, setCustomQty] = useState<number>(10);
+  const [customReason, setCustomReason] = useState('');
 
   // Confirm workflow transition
   const [pendingAction, setPendingAction] = useState<{
@@ -50,16 +63,21 @@ export function SmartRedistribution({
   const [submitting, setSubmitting] = useState(false);
 
   async function loadAll() {
-    const [recRes, trRes] = await Promise.all([
+    const [recRes, trRes, medRes] = await Promise.all([
       apiRequest<{ recommendations: RedistributionRecommendation[] }>(
         '/api/transfers/recommendations'
       ),
       apiRequest<TransferProposal[]>(
         `/api/transfers${statusFilter !== 'All' ? `?status_filter=${encodeURIComponent(statusFilter)}` : ''}`
       ),
+      apiRequest<Medicine[]>('/api/inventory/medicines'),
     ]);
     setRecs(recRes.recommendations);
     setTransfers(trRes);
+    setMedicines(medRes);
+    if (medRes.length > 0 && !medRes.some((m) => m.id === customMedId)) {
+      setCustomMedId(medRes[0].id);
+    }
   }
 
   useEffect(() => {
@@ -96,6 +114,34 @@ export function SmartRedistribution({
       await loadAll();
     } catch (err) {
       setFeedback({ type: 'danger', msg: err instanceof Error ? err.message : 'Submission failed.' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitCustomProposal(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await apiRequest('/api/transfers', {
+        method: 'POST',
+        body: JSON.stringify({
+          medicine_id: customMedId,
+          source_facility_id: customSrcId,
+          destination_facility_id: customDstId,
+          quantity: customQty,
+          reason: customReason || 'Manual inter-facility stock request',
+        }),
+      });
+      setCustomOpen(false);
+      setCustomReason('');
+      setFeedback({
+        type: 'success',
+        msg: 'Custom transfer request submitted for authorization (Pending Approval).',
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ type: 'danger', msg: err instanceof Error ? err.message : 'Request failed.' });
     } finally {
       setSubmitting(false);
     }
@@ -265,11 +311,17 @@ export function SmartRedistribution({
 
       {/* Ranked Redistribution Recommendation Cards */}
       <section aria-label="Recommended Redistribution Opportunities" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">Ranked Redistribution Recommendations</h2>
-          <span className="text-xs text-[var(--color-text-muted)]">
-            Sorted by shortage urgency, expiry rescue &amp; transit time
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">Ranked Redistribution Recommendations</h2>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              Sorted by shortage urgency, expiry rescue &amp; transit time
+            </span>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => setCustomOpen(true)}>
+            <Plus className="h-4 w-4" />
+            New Transfer Request
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -381,15 +433,16 @@ export function SmartRedistribution({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
+            <caption className="sr-only">Transfer proposals and approval workflow</caption>
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase tracking-wider">
-                <th className="py-3 px-3">Transfer ID</th>
-                <th className="py-3 px-3">Medicine</th>
-                <th className="py-3 px-3">Route</th>
-                <th className="py-3 px-3 text-right">Qty</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3">Requested / Approved</th>
-                <th className="py-3 px-3 text-right">Workflow Actions</th>
+                <th scope="col" className="py-3 px-3">Transfer ID</th>
+                <th scope="col" className="py-3 px-3">Medicine</th>
+                <th scope="col" className="py-3 px-3">Route</th>
+                <th scope="col" className="py-3 px-3 text-right">Qty</th>
+                <th scope="col" className="py-3 px-3">Status</th>
+                <th scope="col" className="py-3 px-3">Requested / Approved</th>
+                <th scope="col" className="py-3 px-3 text-right">Workflow Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
@@ -503,10 +556,11 @@ export function SmartRedistribution({
             </div>
 
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label htmlFor="prop-qty" className="block text-xs font-medium mb-1">
                 Transfer Quantity (1 – {selectedRec.available_donor_surplus})
               </label>
               <input
+                id="prop-qty"
                 type="number"
                 min={1}
                 max={selectedRec.available_donor_surplus}
@@ -517,8 +571,11 @@ export function SmartRedistribution({
             </div>
 
             <div>
-              <label className="block text-xs font-medium mb-1">Justification / Notes</label>
+              <label htmlFor="prop-reason" className="block text-xs font-medium mb-1">
+                Justification / Notes
+              </label>
               <textarea
+                id="prop-reason"
                 rows={3}
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
@@ -558,6 +615,110 @@ export function SmartRedistribution({
         }
         confirmLabel="Confirm"
       />
+
+      {/* Custom Manual Transfer Request Modal */}
+      <Modal
+        open={customOpen}
+        onClose={() => setCustomOpen(false)}
+        title="Submit Custom Transfer Request"
+        subtitle="Validated against donor shelf-life, cold-chain, and route limits before approval."
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={submitCustomProposal} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label htmlFor="custom-tr-med" className="block text-xs font-medium mb-1">
+                Medicine
+              </label>
+              <select
+                id="custom-tr-med"
+                value={customMedId}
+                onChange={(e) => setCustomMedId(Number(e.target.value))}
+                className={INPUT_CLASS}
+              >
+                {medicines.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.medicine_code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="custom-tr-src" className="block text-xs font-medium mb-1">
+                Source Facility
+              </label>
+              <select
+                id="custom-tr-src"
+                value={customSrcId}
+                onChange={(e) => setCustomSrcId(Number(e.target.value))}
+                className={INPUT_CLASS}
+              >
+                {facilities.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="custom-tr-dst" className="block text-xs font-medium mb-1">
+                Destination Facility
+              </label>
+              <select
+                id="custom-tr-dst"
+                value={customDstId}
+                onChange={(e) => setCustomDstId(Number(e.target.value))}
+                className={INPUT_CLASS}
+              >
+                {facilities.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="custom-tr-qty" className="block text-xs font-medium mb-1">
+                Quantity
+              </label>
+              <input
+                id="custom-tr-qty"
+                type="number"
+                min={1}
+                required
+                value={customQty}
+                onChange={(e) => setCustomQty(Number(e.target.value))}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label htmlFor="custom-tr-reason" className="block text-xs font-medium mb-1">
+                Reason
+              </label>
+              <input
+                id="custom-tr-reason"
+                type="text"
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                placeholder="Urgent ward replenishment"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setCustomOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={submitting || customSrcId === customDstId}
+            >
+              {submitting ? 'Submitting...' : 'Submit Transfer Request'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

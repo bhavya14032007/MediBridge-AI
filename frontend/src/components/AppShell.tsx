@@ -101,10 +101,28 @@ export function AppShell({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setSearchResults(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const activeTitle = NAV_ITEMS.find((n) => n.id === activePage)?.label ?? 'MediBridge AI';
 
   return (
     <div className="min-h-screen flex bg-[var(--color-bg)] text-[var(--color-text)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--color-navy)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -313,6 +331,8 @@ export function AppShell({
                     setProfileOpen(false);
                   }}
                   aria-label="Open supply notifications"
+                  aria-expanded={notifOpen}
+                  aria-haspopup="true"
                   className="relative rounded-lg border border-[var(--color-border)] p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)]"
                 >
                   <Bell className="h-4 w-4" />
@@ -372,6 +392,9 @@ export function AppShell({
                     setProfileOpen((v) => !v);
                     setNotifOpen(false);
                   }}
+                  aria-label="Open user profile menu"
+                  aria-expanded={profileOpen}
+                  aria-haspopup="menu"
                   className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-left hover:bg-[var(--color-surface-subtle)]"
                 >
                   <div className="h-6 w-6 rounded-full bg-[var(--color-teal)] text-white flex items-center justify-center text-xs font-bold">
@@ -417,7 +440,9 @@ export function AppShell({
         </header>
 
         {/* Main Workspace */}
-        <main className="flex-1 p-4 md:p-6 space-y-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6 space-y-6 outline-none">
+          {children}
+        </main>
 
         {/* Semantic Footer */}
         <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 md:px-6 py-4 text-xs text-[var(--color-text-muted)] flex flex-col sm:flex-row items-center justify-between gap-2">

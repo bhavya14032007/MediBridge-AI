@@ -208,17 +208,18 @@ export function StockoutPredictions({ facilities }: { facilities: FacilitySummar
       <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
+            <caption className="sr-only">Stockout predictions across facilities and medicines</caption>
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase tracking-wider">
-                <th className="py-3 px-4">Medicine</th>
-                <th className="py-3 px-3">Facility</th>
-                <th className="py-3 px-3 text-right">Usable Stock</th>
-                <th className="py-3 px-3 text-right">Avg Daily Use</th>
-                <th className="py-3 px-3">Est. Stockout Date</th>
-                <th className="py-3 px-3 text-right">Days Left</th>
-                <th className="py-3 px-3 text-right">Lead Time</th>
-                <th className="py-3 px-3">Risk</th>
-                <th className="py-3 px-4">Recommended Action</th>
+                <th scope="col" className="py-3 px-4">Medicine</th>
+                <th scope="col" className="py-3 px-3">Facility</th>
+                <th scope="col" className="py-3 px-3 text-right">Usable Stock</th>
+                <th scope="col" className="py-3 px-3 text-right">Avg Daily Use</th>
+                <th scope="col" className="py-3 px-3">Est. Stockout Date</th>
+                <th scope="col" className="py-3 px-3 text-right">Days Left</th>
+                <th scope="col" className="py-3 px-3 text-right">Lead Time</th>
+                <th scope="col" className="py-3 px-3">Risk</th>
+                <th scope="col" className="py-3 px-4">Recommended Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
@@ -229,7 +230,15 @@ export function StockoutPredictions({ facilities }: { facilities: FacilitySummar
                 return (
                   <tr
                     key={`${p.facility_id}-${p.medicine_id}`}
+                    tabIndex={0}
+                    aria-selected={isSel}
                     onClick={() => setSelected(p)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelected(p);
+                      }
+                    }}
                     className={`cursor-pointer transition-colors ${
                       isSel
                         ? 'bg-[var(--color-teal-soft)]'

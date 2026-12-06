@@ -32,8 +32,8 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('Admin@123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 

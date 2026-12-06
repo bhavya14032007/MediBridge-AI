@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import AIQuestionRequest
-from app.security import ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR, get_current_user
+from app.security import get_current_user, resolve_scoped_facility_id
 from app.services.ai_insights import answer_supply_question, generate_structured_insights
 
 router = APIRouter(prefix="/api/insights", tags=["AI Decision Intelligence"])
@@ -16,12 +16,7 @@ def list_insights(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     insights = generate_structured_insights(db, facility_id=eff_fac)
     return {"count": len(insights), "insights": insights}
 
@@ -32,10 +27,5 @@ def ask_ai_assistant(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else payload.facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, payload.facility_id)
     return answer_supply_question(db, payload.question, facility_id=eff_fac)

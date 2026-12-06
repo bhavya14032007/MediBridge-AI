@@ -15,12 +15,12 @@ from app.models import (
 from app.schemas import PurchaseOrderCreate, PurchaseOrderUpdate
 from app.security import (
     ROLE_FACILITY_ADMIN,
-    ROLE_INVENTORY_OPERATOR,
     ROLE_SUPPLY_MANAGER,
     ROLE_SYSTEM_ADMIN,
     ensure_facility_scope,
     get_current_user,
     require_roles,
+    resolve_scoped_facility_id,
 )
 from app.services.analytics import compute_supply_intelligence
 
@@ -33,12 +33,7 @@ def get_procurement_plan(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
     return {
         "plans": intel["procurement_plans"],
@@ -55,12 +50,7 @@ def list_purchase_orders(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     q = db.query(PurchaseOrder).order_by(PurchaseOrder.created_at.desc())
     if eff_fac is not None:
         q = q.filter(PurchaseOrder.facility_id == eff_fac)

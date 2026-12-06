@@ -86,6 +86,8 @@ export function OverviewDashboard({
 }) {
   const [facilityId, setFacilityId] = useState<string>('');
   const [trendDays, setTrendDays] = useState<number>(30);
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   const [forecastMedId, setForecastMedId] = useState<string>('');
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,12 +97,16 @@ export function OverviewDashboard({
     const params = new URLSearchParams();
     if (facilityId) params.set('facility_id', facilityId);
     params.set('trend_days', String(trendDays));
+    if (startDate && endDate) {
+      params.set('start_date', startDate);
+      params.set('end_date', endDate);
+    }
     if (forecastMedId) params.set('forecast_medicine_id', forecastMedId);
 
     apiRequest<OverviewResponse>(`/api/dashboard/overview?${params.toString()}`)
       .then((res) => setData(res))
       .finally(() => setLoading(false));
-  }, [facilityId, trendDays, forecastMedId]);
+  }, [facilityId, trendDays, startDate, endDate, forecastMedId]);
 
   if (loading && !data) {
     return <p className="text-sm text-[var(--color-text-muted)]">Loading operational dashboard...</p>;
@@ -148,9 +154,13 @@ export function OverviewDashboard({
               <button
                 key={d}
                 type="button"
-                onClick={() => setTrendDays(d)}
+                onClick={() => {
+                  setStartDate('');
+                  setEndDate('');
+                  setTrendDays(d);
+                }}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                  trendDays === d
+                  !startDate && !endDate && trendDays === d
                     ? 'bg-[var(--color-navy)] text-white'
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                 }`}
@@ -158,6 +168,29 @@ export function OverviewDashboard({
                 {d}D
               </button>
             ))}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs">
+            <label htmlFor="dash-start-date" className="sr-only">
+              Start date
+            </label>
+            <input
+              id="dash-start-date"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-xs"
+            />
+            <span className="text-[var(--color-text-muted)]">to</span>
+            <label htmlFor="dash-end-date" className="sr-only">
+              End date
+            </label>
+            <input
+              id="dash-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-xs"
+            />
           </div>
         </div>
       </section>

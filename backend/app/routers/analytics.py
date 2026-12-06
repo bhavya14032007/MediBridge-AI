@@ -6,16 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.security import ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR, get_current_user
+from app.security import ensure_facility_scope, get_current_user, resolve_scoped_facility_id
 from app.services.analytics import compute_depletion_series, compute_supply_intelligence
 
 router = APIRouter(prefix="/api/analytics", tags=["Predictions, Expiry & Reports"])
-
-
-def _scope_facility(user: User, facility_id: int | None) -> int | None:
-    if user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR) and user.facility_id:
-        return user.facility_id
-    return facility_id
 
 
 @router.get("/stockouts")
@@ -26,7 +20,7 @@ def get_stockout_predictions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _scope_facility(current_user, facility_id)
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(
         db, facility_id=eff_fac, window_days_override=window_days
     )
@@ -48,6 +42,7 @@ def get_depletion_curve(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    ensure_facility_scope(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=facility_id)
     match = next(
         (
@@ -72,7 +67,7 @@ def get_expiry_intelligence(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _scope_facility(current_user, facility_id)
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
     risks = intel["expiry_risks"]
     if severity and severity != "All":
@@ -95,7 +90,7 @@ def get_reports_summary(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _scope_facility(current_user, facility_id)
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
 
     by_category: dict[str, dict] = {}
@@ -170,7 +165,7 @@ def export_report_csv(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eff_fac = _scope_facility(current_user, facility_id)
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
     intel = compute_supply_intelligence(db, facility_id=eff_fac)
 
     buf = io.StringIO()

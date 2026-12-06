@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import json
 import secrets
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -103,7 +105,9 @@ def decode_access_token(token: str) -> dict:
         if not hmac.compare_digest(actual_sig, expected_sig):
             raise ValueError("Signature mismatch")
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
-    except Exception:
+        if not isinstance(payload, dict) or "sub" not in payload:
+            raise ValueError("Invalid token claims")
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or tampered authentication token.",
@@ -161,3 +165,47 @@ def ensure_facility_scope(user: User, facility_id: int) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied for records outside your assigned facility.",
         )
+
+
+def resolve_scoped_facility_id(
+    user: User, requested_facility_id: int | None
+) -> int | None:
+    """Return the effective facility filter enforcing role-based facility isolation."""
+    if user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR) and user.facility_id:
+        if requested_facility_id is not None and requested_facility_id != user.facility_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied for records outside your assigned facility.",
+            )
+        return user.facility_id
+    return requested_facility_id
+
+
+class LoginRateLimiter:
+    """In-memory sliding-window rate limiter to protect login against brute-force attacks."""
+
+    def __init__(self, max_attempts: int = 20, window_seconds: int = 60) -> None:
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self._attempts: dict[str, deque[float]] = defaultdict(deque)
+
+    def check(self, key: str) -> None:
+        now = time.monotonic()
+        bucket = self._attempts[key]
+        while bucket and now - bucket[0] > self.window_seconds:
+            bucket.popleft()
+        if len(bucket) >= self.max_attempts:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many authentication attempts. Please wait one minute and try again.",
+            )
+        bucket.append(now)
+
+    def reset(self, key: str | None = None) -> None:
+        if key is None:
+            self._attempts.clear()
+        else:
+            self._attempts.pop(key, None)
+
+
+login_rate_limiter = LoginRateLimiter()

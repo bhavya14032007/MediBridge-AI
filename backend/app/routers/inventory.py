@@ -27,6 +27,7 @@ from app.security import (
     ensure_facility_scope,
     get_current_user,
     require_roles,
+    resolve_scoped_facility_id,
 )
 
 router = APIRouter(prefix="/api/inventory", tags=["Inventory Management"])
@@ -82,12 +83,7 @@ def list_inventory_records(
     db: Session = Depends(get_db),
 ):
     today = date.today()
-    eff_fac = (
-        current_user.facility_id
-        if current_user.role in (ROLE_FACILITY_ADMIN, ROLE_INVENTORY_OPERATOR)
-        and current_user.facility_id
-        else facility_id
-    )
+    eff_fac = resolve_scoped_facility_id(current_user, facility_id)
 
     batches_q = db.query(InventoryBatch).order_by(InventoryBatch.expiry_date.asc())
     if eff_fac is not None:
@@ -197,6 +193,7 @@ def get_medicine_facility_detail(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    ensure_facility_scope(current_user, facility_id)
     fac = db.get(Facility, facility_id)
     med = db.get(Medicine, medicine_id)
     if not fac or not med:

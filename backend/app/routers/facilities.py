@@ -15,7 +15,12 @@ from app.models import (
     User,
 )
 from app.schemas import FacilityCreate, FacilityUpdate
-from app.security import ROLE_SYSTEM_ADMIN, get_current_user, require_roles
+from app.security import (
+    ROLE_SYSTEM_ADMIN,
+    ensure_facility_scope,
+    get_current_user,
+    require_roles,
+)
 from app.services.analytics import compute_supply_intelligence
 
 router = APIRouter(prefix="/api/facilities", tags=["Healthcare Facilities"])
@@ -113,6 +118,7 @@ def get_facility_detail(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    ensure_facility_scope(current_user, facility_id)
     fac = db.get(Facility, facility_id)
     if not fac:
         raise HTTPException(status_code=404, detail="Facility not found.")

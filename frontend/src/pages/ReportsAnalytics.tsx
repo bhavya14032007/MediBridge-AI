@@ -144,6 +144,39 @@ export function ReportsAnalytics({ facilities }: { facilities: FacilitySummary[]
           </ResponsiveContainer>
         </div>
       </Card>
+
+      <Card className="p-0 overflow-hidden">
+        <div className="border-b border-[var(--color-border)] px-4 py-3">
+          <h2 className="text-sm font-semibold">Category Operational Summary</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <caption className="sr-only">Inventory and risk summary by medicine category</caption>
+            <thead>
+              <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase tracking-wider">
+                <th scope="col" className="py-3 px-4">Category</th>
+                <th scope="col" className="py-3 px-3 text-right">Total Units</th>
+                <th scope="col" className="py-3 px-3 text-right">Inventory Value</th>
+                <th scope="col" className="py-3 px-3 text-right">Shortage Items</th>
+                <th scope="col" className="py-3 px-4 text-right">Wastage Risk</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--color-border)]">
+              {summary.category_breakdown.map((row) => (
+                <tr key={row.category} className="hover:bg-[var(--color-surface-subtle)]">
+                  <td className="py-3 px-4 font-semibold">{row.category}</td>
+                  <td className="py-3 px-3 text-right">{row.total_units.toLocaleString()}</td>
+                  <td className="py-3 px-3 text-right">${row.inventory_value.toLocaleString()}</td>
+                  <td className="py-3 px-3 text-right">{row.shortage_items}</td>
+                  <td className="py-3 px-4 text-right text-amber-700 dark:text-amber-400">
+                    ${row.wastage_risk_value.toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 }

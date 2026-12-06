@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-import urllib.request
 from typing import Any
 
+import httpx
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -199,20 +199,20 @@ def _optional_llm_polish(question: str, grounded_facts: dict[str, Any], determin
         "temperature": 0.2,
     }
     try:
-        req = urllib.request.Request(
+        resp = httpx.post(
             "https://api.openai.com/v1/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
+            json=payload,
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {settings.OPTIONAL_LLM_API_KEY}",
             },
-            method="POST",
+            timeout=10.0,
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            content = data["choices"][0]["message"]["content"]
-            return content, f"Grounded Analytics + Optional LLM ({model})"
-    except Exception:
+        resp.raise_for_status()
+        data = resp.json()
+        content = data["choices"][0]["message"]["content"]
+        return content, f"Grounded Analytics + Optional LLM ({model})"
+    except (httpx.HTTPError, KeyError, IndexError, ValueError):
         return deterministic_answer, "Deterministic Explainable Analytics Engine (LLM fallback)"
 
 

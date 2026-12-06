@@ -115,17 +115,18 @@ export function ExpiryIntelligence({
       <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
+            <caption className="sr-only">FEFO medicine expiry risk analysis</caption>
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase tracking-wider">
-                <th className="py-3 px-4">Medicine</th>
-                <th className="py-3 px-3">Facility</th>
-                <th className="py-3 px-3">Batch</th>
-                <th className="py-3 px-3 text-right">Available</th>
-                <th className="py-3 px-3">Expiry Date</th>
-                <th className="py-3 px-3 text-right">Days Left</th>
-                <th className="py-3 px-3 text-right">Est. Units at Risk</th>
-                <th className="py-3 px-3">Severity</th>
-                <th className="py-3 px-4">Suggested Action</th>
+                <th scope="col" className="py-3 px-4">Medicine</th>
+                <th scope="col" className="py-3 px-3">Facility</th>
+                <th scope="col" className="py-3 px-3">Batch</th>
+                <th scope="col" className="py-3 px-3 text-right">Available</th>
+                <th scope="col" className="py-3 px-3">Expiry Date</th>
+                <th scope="col" className="py-3 px-3 text-right">Days Left</th>
+                <th scope="col" className="py-3 px-3 text-right">Est. Units at Risk</th>
+                <th scope="col" className="py-3 px-3">Severity</th>
+                <th scope="col" className="py-3 px-4">Suggested Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">

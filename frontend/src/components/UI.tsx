@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 
 export function Card({
@@ -159,8 +159,12 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    dialogRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -175,14 +179,16 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl outline-none`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-[var(--color-text)]">
+            <h2 id={titleId} className="text-lg font-semibold text-[var(--color-text)]">
               {title}
             </h2>
             {subtitle && (
@@ -266,6 +272,7 @@ export function AlertBanner({
   return (
     <div
       role="status"
+      aria-live="polite"
       className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm ${styles[type]}`}
     >
       <span className="mt-0.5">{icons[type]}</span>

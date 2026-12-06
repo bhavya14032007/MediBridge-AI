@@ -190,7 +190,12 @@ export function AIInsights({ onNavigate }: { onNavigate: (page: NavPage) => void
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto py-3 space-y-3 pr-1">
+          <div
+            className="flex-1 overflow-y-auto py-3 space-y-3 pr-1"
+            role="log"
+            aria-live="polite"
+            aria-label="AI Assistant Conversation"
+          >
             {messages.map((m) => (
               <div
                 key={m.id}

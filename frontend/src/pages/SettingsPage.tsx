@@ -141,8 +141,11 @@ export function SettingsPage({
 
           <form onSubmit={saveSettings} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-medium mb-1">Forecast Window (Days)</label>
+              <label htmlFor="cfg-window" className="block text-xs font-medium mb-1">
+                Forecast Window (Days)
+              </label>
               <input
+                id="cfg-window"
                 type="number"
                 min={7}
                 max={90}
@@ -155,8 +158,11 @@ export function SettingsPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Critical Risk (≤ Days)</label>
+              <label htmlFor="cfg-crit" className="block text-xs font-medium mb-1">
+                Critical Risk (≤ Days)
+              </label>
               <input
+                id="cfg-crit"
                 type="number"
                 min={1}
                 max={14}
@@ -169,8 +175,11 @@ export function SettingsPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">High Risk (≤ Days)</label>
+              <label htmlFor="cfg-high" className="block text-xs font-medium mb-1">
+                High Risk (≤ Days)
+              </label>
               <input
+                id="cfg-high"
                 type="number"
                 min={2}
                 max={30}
@@ -183,8 +192,11 @@ export function SettingsPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Moderate Risk (≤ Days)</label>
+              <label htmlFor="cfg-mod" className="block text-xs font-medium mb-1">
+                Moderate Risk (≤ Days)
+              </label>
               <input
+                id="cfg-mod"
                 type="number"
                 min={5}
                 max={60}
@@ -197,8 +209,11 @@ export function SettingsPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Expiry Alert Window (Days)</label>
+              <label htmlFor="cfg-exp" className="block text-xs font-medium mb-1">
+                Expiry Alert Window (Days)
+              </label>
               <input
+                id="cfg-exp"
                 type="number"
                 min={7}
                 max={120}
@@ -211,10 +226,11 @@ export function SettingsPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label htmlFor="cfg-shelf" className="block text-xs font-medium mb-1">
                 Min Arrival Shelf Life (Days)
               </label>
               <input
+                id="cfg-shelf"
                 type="number"
                 min={1}
                 max={60}

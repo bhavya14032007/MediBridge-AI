@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.models import Facility, User
 from app.schemas import LoginRequest, TokenResponse, UserCreate, UserOut, UserUpdate
@@ -10,6 +11,7 @@ from app.security import (
     create_access_token,
     get_current_user,
     hash_password,
+    login_rate_limiter,
     require_roles,
     verify_password,
 )
@@ -35,7 +37,12 @@ def _user_to_out(user: User, db: Session) -> UserOut:
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    client_host = request.client.host if request.client else "unknown"
+    rate_key = f"{client_host}:{payload.username.strip().lower()}"
+    login_rate_limiter.max_attempts = get_settings().LOGIN_RATE_LIMIT_PER_MINUTE
+    login_rate_limiter.check(rate_key)
+
     user = db.query(User).filter(User.username == payload.username.strip()).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -47,6 +54,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is disabled.",
         )
+    login_rate_limiter.reset(rate_key)
     token = create_access_token(user)
     return TokenResponse(access_token=token, user=_user_to_out(user, db))
 
